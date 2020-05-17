@@ -62,6 +62,10 @@ Close the program using:
 
 Note that the relevant functions should be defined before starting the game loop.
 
+All of these elements can be defined directly using lambdas, or set using functionals. Just make sure context is always available, and it will work. Access the audio interface using `Tiny::audio`. Any additional parameters in the view or event class should be set before opening the window.
+
+See the example programs (they are very brief) to see how a typical program is constructed, and what utility classes are applied.
+
 ### Rendering Pipeline
 The rendering pipeline can be constructed in any way, but generally consists of the following steps:
  

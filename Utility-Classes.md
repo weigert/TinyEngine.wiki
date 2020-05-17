@@ -1,4 +1,4 @@
-# Utility Classes
+# TinyEngine - Utility Classes
 
 Utility classes wrap boilerplate OpenGL behavior. The classes are extremely small, so it is worth reading through their code to understand what they do and how they can be modified for your specific needs. Otherwise, their default constructors are usually sufficient! These classes have a destructor included that deletes all the data inside, so you don't have to.
 

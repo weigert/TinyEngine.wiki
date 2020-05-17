@@ -63,6 +63,17 @@ Algorithm is passed as a functional or lambda, that needs to capture the data th
          //...and so on
       }
 
+You can define additional parameters is required inside the functional (e.g. for defining a meshing algorithm for your custom data-type).
+
+      //...
+      std::function<void(Model*, MyClass)> algorithm = [&](Model* h, MyClass m){
+        //...
+      }
+ 
+      //Constructing a model from a custom class using algorithm
+      MyClass m;
+      Model model(algorithm, m);
+
 See example programs for some examples on how models are constructed.
 
 Models are derived from a base-class "Primitive", which has a few pre-made classes that contain the buffers for e.g. rendering billboards to screen, or sprites / particles in 3D space.

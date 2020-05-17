@@ -1,12 +1,12 @@
 # TinyEngine - Networking
 
-The networking is based on a server-client model using UDP sockets. Arbitrary data can be encoded and decoded into a raw data buffer (see `include/network/buffer`) and sent between programs over a network, using sockets.
+The networking is based on a server-client model using UDP sockets. Arbitrary data can be encoded and decoded into a raw data buffer and sent between programs over a network using sockets. A messaging system allows for triggering callbacks based on keys associated with the raw data buffers.
 
 ## How it Works
 
 The networking interface opens a socket and starts a listener in a separate thread that waits for incoming data. A "message" is a data buffer associated with a "key" (and data on who sent the data packet), which indicates the purpose of the data packet. Received messages are placed into a queue for handling. When handled, a user-defined function is called based on the key.
 
-TinyEngine will not maintain a connection for you (UDP sockets). It only lets you send raw data packets. Any continuity handling needs to be implemented yourself (although I might do an example in the future) Use with caution.
+TinyEngine will not maintain a connection for you (UDP sockets). It only lets you send raw data packets. Any continuity handling needs to be implemented yourself (although I might do an example in the future). Use with caution.
 
 It is very valuable to read the very brief classes to see what they do so you understand what is and isn't possible.
 
@@ -29,10 +29,10 @@ Create a data buffer:
 
 Send a message:
 
-        Tiny::net.sock.send(buf, Tiny::net.server);     //To connected server
-        Tiny::net.sock.send(buf, Tiny::net.clients[i]); //To connected client
+        Tiny::net.sock.send(buf, Tiny::net.server);     //To server
+        Tiny::net.sock.send(buf, Tiny::net.clients[i]); //To client
 
-When starting the net interface as a client, `Tiny::net.server` is defined as where you connected to. When starting as a host, it does not keep track of clients because it uses UDP sockets. To respond to a message, you can use the `from` property of the message (see below).
+When starting the net interface as a client, `Tiny::net.server` is defined as where you connected to. When starting as a host, it does not keep track of clients because it uses UDP sockets. To respond to a message, you can use the `from` property of the message (see below). Tiny::net.clients[i] needs to be populated manually.
 
 Define a key-based event handler (key is "PING"):
 

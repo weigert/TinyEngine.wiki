@@ -1,5 +1,7 @@
 # TinyEngine - Networking
 
+Note: Networking has been temporarily removed until it can be fit in nicely and modularly. It was a little too intrusive last time.
+
 The networking is based on a server-client model using UDP sockets. Arbitrary data can be encoded and decoded into a raw data buffer and sent between programs over a network using sockets. A messaging system allows for triggering callbacks based on keys associated with the raw data buffers.
 
 ## How it Works

@@ -20,6 +20,10 @@ Wraps OpenGL shaders. Lets you define all input properties, and load files for t
       Shader shader({"vertex.vs", "fragment.fs"}, {"all", "shader", "input", "properties"});
       Shader shader({"vertex.vs", "geometry.gs", "fragment.fs"}, {"all", "shader", "input", "properties"});
 
+A shader can also be told to have a certain number of SSBOs by declaring their name in the constructor.      
+
+      Shader shader({"vertex.vs", "fragment.fs"}, {"prop"}, {"ssbo1", "ssbo2"});
+
       //Activation
       shader.use();
       
@@ -29,6 +33,18 @@ Wraps OpenGL shaders. Lets you define all input properties, and load files for t
       shader.uniform(string name, glm::mat4 mat);
       shader.texture("exampleTexture", tex.texture);
 
+SSBO buffering is templated so it is easy to bind the buffer to the shader before rendering. Buffers are declared at construction, and updated at run time. Allows for dynamic arrays in the shader.
+
+      //SSBO Buffering
+      std::vector<glm::mat4> models;
+      std::vector<glm::vec2> screen_positions;
+
+      shader.buffer("ssbo1", models); //Access in shader with ssbo name "ssbo1"
+      shader.buffer("ssbo2", screen_positions);      
+
+      //Raw Update Data - Don't delete buffer (i.e. gl_bufferSubData)
+      shader.buffer("ssbo1", models, true); //update = true
+      
       //... etc
       
 ## Model
@@ -108,17 +124,21 @@ To target the main window again, call:
 
       Tiny::view.target(glm::vec3 clearcolor);
 
-## Particle
-This is a simple class that lets you push matrices onto a vector, update the buffer and then do an instanced render of any class related to the model class.
+## Instance
+This is a class that allows you to instance render any model or primitive with arbitrary data buffers. The instance is constructed with a pointer to the model which it will instance render.
 
       //Construction
-      Particle particles(&model); //using a pointer to the model we want to instance-render
+      Instance instance(&model); //using a pointer to the model we want to instance-render
       
-      //Adding matrices
-      particles.models.push_back(glm::mat4(1.0); //do this as many times as you like
+Data is added to the instance class using the addBuffer method. This prepares an instance buffer object and prepares it for passing to an instanced render.
 
-      //Update the buffers
-      particles.update();
+      //Adding buffer data
+      std::vector<glm::mat4> models; //for e.g. a particle system
+
+      //Bind to instance
+      instance.addBuffer(models);
+
+Finally instance.render can be called with an optional drawing mode. If no argument is passed it assumes GL_TRIANGLE_STRIP which is intended for Square2D and Square3D primitives. For the Model class, just pass whatever drawing mode your VBOs are constructed for.
 
       //Instanced render!
-      particles.render(GL_TRIANGLES);
+      instance.render(GLenum drawing_mode);

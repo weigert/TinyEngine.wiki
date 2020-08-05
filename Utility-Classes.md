@@ -9,7 +9,7 @@ Wraps OpenGL textures. Lets you create blank textures of a size, load from image
       Texture tex;                                     //Empty OpenGL Texture
       Texture tex(1200, 800);                          //Size-Based (empty)
       Texture tex(image::load("filename.png"));        //Using Surface Data
-      Texture tex(image::make(size, data, algorithm)); //Using raw data + algorithm
+      Texture tex(image::make(size, data, algorithm)); //Using raw data + algorithm (function pointer / lambda)
 
 Texture contains a subclass cubetexture, which does the same stuff except as a cube map.
 

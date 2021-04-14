@@ -47,7 +47,7 @@ SSBO buffering is templated so it is easy to bind the buffer to the shader befor
       
       //... etc
       
-TinyEngine shaders extend GLSL to have basic #include directives. The include directives, like in C++, assume a relative path to the position of the shader which is including it. Note that the #include directive only works if your file name does not have apostrophes, i.e.:
+The TinyEngine shader loader extends GLSL to have basic #include directives. It does this by simply doing a recursive load whenever it finds the appropriate macro. The include directives, like in C++, assume a relative path to the position of the shader which is including it. Note that the #include directive only works if your file name does not have apostrophes, i.e.:
 
       //Wrong:
       #include "test.incl"

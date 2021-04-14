@@ -47,6 +47,14 @@ SSBO buffering is templated so it is easy to bind the buffer to the shader befor
       
       //... etc
       
+TinyEngine shaders extend GLSL to have basic #include directives. The include directives, like in C++, assume a relative path to the position of the shader which is including it. Note that the #include directive only works if your file name does not have apostrophes, i.e.:
+
+      //Wrong:
+      #include "test.incl"
+
+      //Correct:
+      #include test.incl
+
 ## Model
 Wraps VAO and VBOs for rendering. Requires a custom construction function that manipulates the position, normal, color and index data.
 

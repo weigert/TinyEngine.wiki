@@ -12,7 +12,7 @@ Below, I will show how to build a basic program using TinyEngine. More informati
 
 Include the main file `TinyEngine.h` and construct the problem as described below.
 
-    #include "TinyEngine.h"
+    #include <TinyEngine/TinyEngine>
     int main( int argc, char* args[] ) {
       //...
       return 0;

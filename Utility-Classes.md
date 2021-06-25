@@ -46,7 +46,72 @@ SSBO buffering is templated so it is easy to bind the buffer to the shader befor
       shader.buffer("ssbo1", models, true); //update = true
       
       //... etc
-      
+
+SSBOs are accessed in the shader in a shader as shown [here](https://www.khronos.org/opengl/wiki/Shader_Storage_Buffer_Object).
+
+      //fragment.fs or fragment.vs
+
+      #version 430 core
+
+      //...
+
+      layout (std430, binding = 0) buffer ssbo1 {
+        mat4 some_name[];
+      };
+
+      layout (std430, binding = 1) buffer ssbo2 {
+        vec2 some_other_name[];
+      };
+
+      //...
+
+      void main(){
+        //value accessed by: some_name[index]
+      }
+
+See `TinyEngine/examples/11_Voronoi` for a simple example using the full functionality. 
+
+### Compute Shader
+A compute shader is derived from the shader base class and can be constructed in a similar manner. The difference is that the shader does not have attributes, and only has SSBOs. These are templated like above:
+
+      //Construction:
+      Compute compute("shader.cs", {"ssbo1", "ssbo2"});
+
+The buffers are bound in an identical fashion to regular shaders:
+
+      //Binding Buffers
+
+      const int size = 1024;
+      std::vector<glm::vec2> position(size, glm::vec2(0.0f));
+      std::vector<glm::vec2> velocity(size, glm::vec2(0.0f));
+
+      compute.buffer("ssbo2", velocity); 
+      compute.buffer("ssbo1", position); //order does not matter
+
+To dispatch a compute shader, use it and then define how large the work groups are to dispatch:
+
+      compute.use();
+      compute.dispatch(glm::vec3(size, 1, 1));
+
+If you write to an SSBO in the shader, the data can be retrieved from the GPU in a simple manner:
+
+      //Retrieve SSBO Data from GPU
+      shader.retrieve("ssbo1", models);
+
+This requires that the target buffer (in this case: models) is coherent in memory and already has the appropriate size allocated. 
+
+For a fully working example application, see `TinyEngine/examples/15_Compute` here. This is an N-Body gravity simulation in compute shaders. Can also be easily rewritten to simulate boids.
+
+### Important notes on SSBOs
+
+Note that various shader invocations perform *incoherent* writes to the SSBO, so you may find that your add / subtract operation on the SSBO from various shader invocations don't all register. For this you must use atomic operations, which are only available for integral types (sadly).
+
+OpenGL / GLSL does a weird thing, where it will **PAD** any `vec3` buffers. See the discussion [here](https://stackoverflow.com/questions/38172696/should-i-ever-use-a-vec3-inside-of-a-uniform-buffer-or-shader-storage-buffer-o).
+
+This means that you should store any vec4 SSBOs with appropriate padding or simply as `vec4` type. Otherwise, it will load the data correctly into the SSBO but retrieving the data will include the padding, and there is no elegant way to remove it with a stride somehow.
+     
+### Shader Include Directives
+
 The TinyEngine shader loader extends GLSL to have basic #include directives. It does this by simply doing a recursive load whenever it finds the appropriate macro. The include directives, like in C++, assume a relative path to the position of the shader which is including it. Note that the #include directive only works if your file name does not have apostrophes, i.e.:
 
       //Wrong:

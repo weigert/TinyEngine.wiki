@@ -13,6 +13,48 @@ Wraps OpenGL textures. Lets you create blank textures of a size, load from image
 
 Texture contains a subclass cubetexture, which does the same stuff except as a cube map.
 
+A texture generally has a constructor that takes an SDL_Surface* pointer. After a texture is created, you can also fill it using the method
+
+      void Texture::raw(SDL_Surface*)
+
+The helper namespace `image` provides methods to load surfaces from image files or fill surface pixels using a passed algorithm. 
+
+See the examples `1_Image` and `3_Automata` for more information and usage examples.
+
+For an example on using cubemap textures, see the example `9_Scene`.
+
+## Buffer
+
+As a recent optimization to TinyEngine, the `Buffer` utility class was created to allow for easy uploading and retrieving of data from the GPU. How to use buffers with shaders and models is explained further below. Buffers have a number of simple, templated constructors:
+
+    Buffer buf;
+
+    vector<float> vec(SIZE, 0.0f);
+    Buffer buf(vec);
+
+    float* fvec = new float[SIZE];
+    Buffer buf(SIZE, fvec);
+
+    //Empty Buffer with allocated memory!
+    Buffer buf(SIZE, (float)*NULL);
+
+Buffers can be filled after declaration using the `fill` method, identically to the constructors:
+
+    buf.fill(SIZE, fvec);
+    buf.fill(vec);
+    buf.fill(SIZE, (float*)NULL); //also allowed! empty memory allocation
+
+Data is retrieved from a buffer using the `retrieve` method (retrieval is important for e.g. compute shaders or SSBO writing):
+
+    buf.retrieve(SIZE, fvec);
+    buf.retrieve(vec);
+
+Note that for a raw pointer, the correct amount of memory must already be allocated. For an example of use-cases for data retrieval, see example `15_Compute`.
+
+Note that buffers "own" their buffer and have a destructor which will delete the data from the GPU. Allocate a buffer with "new" if you want the binding location to persist.
+
+This generally allows for efficient reuse of buffers. For instance, you can have a compute shader operate on a buffer in one pass and then use the exact same buffer be interpreted as render data while all data remains on the GPU. For an example of buffer reuse like this, see example `16_Gravity` (gravity n-body simulation with positions used as particle locations when rendered to main FBO).
+
 ## Shader
 Wraps OpenGL shaders. Lets you define all input properties, and load files for the shader pipeline.
 
@@ -33,17 +75,19 @@ A shader can also be told to have a certain number of SSBOs by declaring their n
       shader.uniform(string name, glm::mat4 mat);
       shader.texture("exampleTexture", tex.texture);
 
-SSBO buffering is templated so it is easy to bind the buffer to the shader before rendering. Buffers are declared at construction, and updated at run time. Allows for dynamic arrays in the shader.
+Uploading a texture like this makes the texture available via the GLSL samplers. For an example on how to sample cubemaps with geometry shaders, see `9_Scene`.
+
+SSBO buffering is templated so it is easy to bind the buffer to the shader before rendering. Once a buffer is declared it can be bound to the shader at a *named* binding location using the `bind` method. This allows for dynamic arrays in the shader.
 
       //SSBO Buffering
       std::vector<glm::mat4> models;
       std::vector<glm::vec2> screen_positions;
 
-      shader.buffer("ssbo1", models); //Access in shader with ssbo name "ssbo1"
-      shader.buffer("ssbo2", screen_positions);      
+      Buffer modelbuf(models);
+      Buffer screen_positionsbuf(screen_positions);
 
-      //Raw Update Data - Don't delete buffer (i.e. gl_bufferSubData)
-      shader.buffer("ssbo1", models, true); //update = true
+      shader.bind<glm::mat4>("ssbo1", &modelbuf);           //Access in shader with ssbo name "ssbo1"
+      shader.bind<glm::vec2>("ssbo2", &screen_positionsbuf);      
       
       //... etc
 
@@ -69,6 +113,9 @@ SSBOs are accessed in the shader in a shader as shown [here](https://www.khronos
         //value accessed by: some_name[index]
       }
 
+
+Once bound to the shader the buffers are always available at the same locations. If you wish to update the information in the buffers, the `buffer.fill` method is called and the data at the correct location on the GPU is updated via the `Buffer` class.
+
 See `TinyEngine/examples/11_Voronoi` for a simple example using the full functionality. 
 
 ### Compute Shader
@@ -85,8 +132,11 @@ The buffers are bound in an identical fashion to regular shaders:
       std::vector<glm::vec2> position(size, glm::vec2(0.0f));
       std::vector<glm::vec2> velocity(size, glm::vec2(0.0f));
 
-      compute.buffer("ssbo2", velocity); 
-      compute.buffer("ssbo1", position); //order does not matter
+      Buffer positionbuf(position);
+      Buffer velocitybuf(velocity);
+
+      compute.bind<glm::vec2>("ssbo2", velocitybuf); 
+      compute.bind<glm::vec2>("ssbo1", positionbuf); //order does not matter
 
 To dispatch a compute shader, use it and then define how large the work groups are to dispatch:
 
@@ -96,11 +146,13 @@ To dispatch a compute shader, use it and then define how large the work groups a
 If you write to an SSBO in the shader, the data can be retrieved from the GPU in a simple manner:
 
       //Retrieve SSBO Data from GPU
-      shader.retrieve("ssbo1", models);
+      positionbuf.retrieve("ssbo1", position);
 
-This requires that the target buffer (in this case: models) is coherent in memory and already has the appropriate size allocated. 
+This requires that the target buffer (in this case: position) is coherent in memory and already has the appropriate size allocated. 
 
-For a fully working example application, see `TinyEngine/examples/15_Compute` here. This is an N-Body gravity simulation in compute shaders. Can also be easily rewritten to simulate boids.
+For a fully working example application, see `TinyEngine/examples/16_Gravity` here. This is an N-Body gravity simulation in compute shaders. Can also be easily rewritten to simulate boids.
+
+For another example where I have implemented a number of typical parallel algorithms (matrix multiplication, accumulation, incrementation, N-particle gauss transform for a GMM), see the example `15_Compute`.
 
 ### Important notes on SSBOs
 

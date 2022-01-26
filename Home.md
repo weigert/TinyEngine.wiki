@@ -2,7 +2,7 @@
 
 This is a small document that will explain how to use TinyEngine.
 
-Since the code is very brief, I recommend reading through the relevant portions to understand how it works. Particularly the utility classes and how they wrap boilerplate OpenGL, as well as the helper namespaces to see how 
+Since the code is very brief, I recommend reading through the relevant portions to understand how it works. Particularly the utility classes and how they wrap boilerplate OpenGL, as well as the helper namespaces to see what built in features you can use (for instance camera matrix creation or image / object loading).
 
 The relevant code sections are also explained in dedicated wiki pages so you know how to apply them.
 

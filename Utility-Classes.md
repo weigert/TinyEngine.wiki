@@ -1,6 +1,6 @@
 # TinyEngine - Utility Classes
 
-Utility classes wrap boilerplate OpenGL behavior. The classes are extremely small, so it is worth reading through their code to understand what they do and how they can be modified for your specific needs. Otherwise, their default constructors are usually sufficient! These classes have a destructor included that deletes all the data inside, so you don't have to.
+Utility classes wrap boilerplate OpenGL behavior. **The classes are extremely small, so it is worth reading through their code to understand what they do and how they can be modified for your specific needs.** Otherwise, their default constructors are usually sufficient! These classes have a destructor included that deletes all the data inside, so you don't have to.
 
 ## Texture
 Wraps OpenGL textures. Lets you create blank textures of a size, load from images or generate from raw data.
@@ -173,57 +173,49 @@ The TinyEngine shader loader extends GLSL to have basic #include directives. It 
       #include test.incl
 
 ## Model
-Wraps VAO and VBOs for rendering. Requires a custom construction function that manipulates the position, normal, color and index data.
+Wraps VAOs rendering. Models are basically small interfaces for wrapping a number of buffers together into a single drawable object. A model first defines a number of input attributes to a shader:
 
       //Construction
-      Model model(algorithm); //User-defined construction algorithm
-      
-      //Reconstruct model (and update the buffers)
-      model.construct(algorithm);
-      
+      Model model({"binding", "points"});
+
+A model can then bind a number of buffers to these attributes:
+
+      model.bind<glm::vec2>("binding", &binding_buf);
+      model.bind<glm::mat4>("point", &point_buf);
+
+Note that a model does not assume ownership of the buffer here. If the buffer has its destructor called, then the data will be removed from the GPU and will not be available. You can pass a flag to the model's bind method so that the model assumes ownership of the buffer. This still requires that the buffer is allocated with `new` so it isn't deconstructed when it leaves scope, but is instead deconstructed when the model is deconstructed:
+
+      Buffer* binding_buf = new Buffer();
+      model.bind<glm::vec2>("binding", binding_buf, true); //assumes ownership of binding_buf
+
+This has the benefit that you can e.g. define a set of models in a loop. Buffers for which a model assumes ownership can be accesed by the model's `buffers` member:
+
+      model.buffers["binding"]; //returns a pointer to the original buffer allocated with new
+
+A model is then rendered by calling its render method.
+
       //Rendering
       model.render(GL_TRIANGLES); //lets you choose how to render
-      
-Algorithm is passed as a functional or lambda, that needs to capture the data that the model will be constructed from. Construction process is just pushing vertices into the corresponding vectors.
-
-      //Example Model Construction
-      std::function<void(Model* m)> algorithm = [&](Model* h){
-         //basic triangle...
-         h->positions.push_back(0.0);
-         h->positions.push_back(0.0);
-         h->positions.push_back(0.0);
-         h->positions.push_back(0.5);
-         h->positions.push_back(0.0);
-         h->positions.push_back(1.0);
-
-         h->indices.push_back(0);
-         h->indices.push_back(1);
-         h->indices.push_back(2);
-
-         //add normal or color data...
-         //...and so on
-      }
-
-You can define additional parameters is required inside the functional (e.g. for defining a meshing algorithm for your custom data-type).
-
-      //...
-      std::function<void(Model*, MyClass)> algorithm = [&](Model* h, MyClass m){
-        //...
-      }
- 
-      //Constructing a model from a custom class using algorithm
-      MyClass m;
-      Model model(algorithm, m);
 
 See example programs for some examples on how models are constructed.
+
+To index a model, simply call the buffers index method:
+
+      model.index(&indexbuf, true); //owned index buffer
+
+The index buffer can also be owned by passing the true flag. The index buffer is made available at the binding point name "index", i.e. `model.buffers["index"]`. 
 
 Models are derived from a base-class "Primitive", which has a few pre-made classes that contain the buffers for e.g. rendering billboards to screen, or sprites / particles in 3D space.
 
       Square2D board;  //2D vertex data (for e.g. drawing billboards)
       Square3D sprite; //3D vertex data (for e.g. drawing textures on a flat board in 3D space)
       Cube cube;       //Cube vertex data
+      Gizmo gizmo;
 
-These also have render methods.
+These also have render methods, but by default render als GL_TRIANGLE_STRIP.
+
+For examples on how to use models see the examples `2_Heightmap`, `6_Tree`, `9_Scene`.
+For examples on how to use the pre-made models, see the examples `1_Image` (Square2D), `5_Particles` (Square3D).
 
 ## Target
 The target utility class wraps FBOs so that you can render directly for textures. It has two sub-classes "Billboard" and "Cubemap", that give easier construction of the render targets.
@@ -243,7 +235,7 @@ Optionally, you can specify in the constructor whether you want to include a dep
       billboard.target();
       billboard.target(glm::vec3 clearcolor);
 
-When using the target base class, the bound texture is rendered to. When using the derived classes, they have a member "texture" and "depth" for the respective buffers.
+When using the target base class, the bound texture is rendered to. When using the derived classes, they have a member "texture" and "depth" for the respective textures (which can be bound to a shader normally and used for sampling).
       
 To target the main window again, call:
 
@@ -255,13 +247,15 @@ This is a class that allows you to instance render any model or primitive with a
       //Construction
       Instance instance(&model); //using a pointer to the model we want to instance-render
       
-Data is added to the instance class using the addBuffer method. This prepares an instance buffer object and prepares it for passing to an instanced render.
+Buffers are added to the instance class using the `bind<T>` method. This prepares an instance buffer object and prepares it for passing to an instanced render.
 
       //Adding buffer data
       std::vector<glm::mat4> models; //for e.g. a particle system
 
       //Bind to instance
-      instance.addBuffer(models);
+      instance.bind<glm::mat4>(models);
+
+You can bind any number of instanced attributes to the instance class. Note that the total number of instances (i.e. the size) is taken automatically from the last buffer bound.
 
 Finally instance.render can be called with an optional drawing mode. If no argument is passed it assumes GL_TRIANGLE_STRIP which is intended for Square2D and Square3D primitives. For the Model class, just pass whatever drawing mode your VBOs are constructed for.
 

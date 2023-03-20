@@ -286,6 +286,7 @@ target.bind(depthtex, GL_DEPTH_ATTACHMENT);
 
 Target has two sub-classes "Billboard" and "Cubemap", that give easier construction of the render targets. Both of these subclasses have one color component and one depth component bound by default.
 
+```c++
 //Easier Binding
 Billboard billboard(1200, 800);
 Cubemap cubemap(1200, 800);

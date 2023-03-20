@@ -271,29 +271,51 @@ For examples on how to use models see the examples `2.0_Heightmap`, `6.0_Tree`, 
 For examples on how to use the pre-made models, see the examples `1.0_Image` (Square2D), `5.0_Particles` (Square3D).
 
 ## Target
-The target utility class wraps FBOs so that you can render directly for textures. It has two sub-classes "Billboard" and "Cubemap", that give easier construction of the render targets.
+The target utility class wraps FBOs so that you can render directly for textures. Textures can be manually and explicitly bound to various components.
 
 ```c++
 //Construction
 Target target(1200, 800);
-Texture tex(1200, 800);
-target.bind(tex);
+
+Texture colortex(1200, 800, {GL_RGBA, GL_RGBA, GL_UNSIGNED_BYTE});
+target.bind(colortex, GL_COLOR_ATTACHMENT0);
+
+Texture depthtex(1200, 800, {GL_DEPTH_COMPONENT, GL_DEPTH_COMPONENT, GL_UNSIGNED_BYTE});
+target.bind(depthtex, GL_DEPTH_ATTACHMENT);
+```
+
+Target has two sub-classes "Billboard" and "Cubemap", that give easier construction of the render targets. Both of these subclasses have one color component and one depth component bound by default.
 
 //Easier Binding
 Billboard billboard(1200, 800);
 Cubemap cubemap(1200, 800);
 ```
 
-Optionally, you can specify in the constructor whether you want to include a depth-buffer or ignore the color buffer (read `target.cpp` for more info).
+A `gBuffer` might be constructed as follows:
 
 ```c++
-//Targeting
-billboard.target();
-billboard.target(glm::vec3 clearcolor);
+Texture gPosition(WIDTH, HEIGHT, {GL_RGBA16F, GL_RGBA, GL_FLOAT});
+Texture gNormal(WIDTH, HEIGHT, {GL_RGBA16F, GL_RGBA, GL_FLOAT});
+Texture gColor(WIDTH, HEIGHT, {GL_RGBA, GL_RGBA, GL_UNSIGNED_BYTE});
+Texture gDepth(WIDTH, HEIGHT, {GL_DEPTH_COMPONENT, GL_DEPTH_COMPONENT, GL_UNSIGNED_BYTE});
+
+Target gBuffer(WIDTH, HEIGHT);
+gBuffer.bind(gPosition, GL_COLOR_ATTACHMENT0);
+gBuffer.bind(gNormal, GL_COLOR_ATTACHMENT1);
+gBuffer.bind(gColor, GL_COLOR_ATTACHMENT2);
+gBuffer.bind(gDepth, GL_DEPTH_ATTACHMENT);
 ```
 
-When using the target base class, the bound texture is rendered to. When using the derived classes, they have a member "texture" and "depth" for the respective textures (which can be bound to a shader normally and used for sampling).
-      
+The textures bound to a target can be bound to shaders for rendering and used for sampling normally.
+
+To "target" a target for rendering, simply call its target method:
+
+```c++
+Target target(100, 100);
+target.target(true);  //clears the textures
+target.target(false); //does not clear the textures
+```
+
 To target the main window again, call:
 
 ```c++
